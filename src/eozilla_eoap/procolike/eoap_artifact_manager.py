@@ -782,7 +782,16 @@ def _wolfgang_beltracchi(
 
     Path(new_location).parent.mkdir(parents=True, exist_ok=True)
 
-    new_asset: Asset = value.copy(new_location)
+    if asset_path.is_file():
+        new_asset: Asset = value.copy(new_location)
+    elif asset_path.is_dir():
+        # pystac's Asset.copy does not work when directories
+        # e.g. ZARR is (usually?) implemented as a directory structure
+        shutil.copytree(asset_path, new_location)
+        new_asset: Asset = value.clone()
+        new_asset.href = new_location
+    else:
+        raise ValueError("Unsupported underlying file system object for STAC Asset.")
 
     if prepend_file_scheme:
         new_asset.href = pathname2url(new_asset.href, add_scheme=True)
